@@ -1,0 +1,810 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GarageNearMe - Emergency Breakdown Assistance India</title>
+    <link rel="stylesheet" href="[unpkg.com](https://unpkg.com/leaflet@1.9.4/dist/leaflet.css)" />
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+            background: #f5f7fa;
+            min-height: 100vh;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #e53935 0%, #c62828 100%);
+            color: white;
+            padding: 20px;
+            text-align: center;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.2);
+        }
+
+        .header h1 {
+            font-size: 1.8rem;
+            margin-bottom: 5px;
+        }
+
+        .header p {
+            opacity: 0.9;
+            font-size: 0.9rem;
+        }
+
+        .emergency-banner {
+            background: #fff3cd;
+            border: 1px solid #ffc107;
+            padding: 12px 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            font-size: 0.95rem;
+        }
+
+        .emergency-banner a {
+            color: #c62828;
+            font-weight: bold;
+            text-decoration: none;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        .search-section {
+            background: white;
+            border-radius: 12px;
+            padding: 20px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+        }
+
+        .search-row {
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+            align-items: flex-end;
+        }
+
+        .form-group {
+            flex: 1;
+            min-width: 200px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 6px;
+            font-weight: 500;
+            color: #333;
+            font-size: 0.9rem;
+        }
+
+        .form-group select,
+        .form-group input {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 1rem;
+            transition: border-color 0.2s;
+        }
+
+        .form-group select:focus,
+        .form-group input:focus {
+            outline: none;
+            border-color: #e53935;
+        }
+
+        .btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn-primary {
+            background: #e53935;
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #c62828;
+            transform: translateY(-1px);
+        }
+
+        .btn-secondary {
+            background: #4caf50;
+            color: white;
+        }
+
+        .btn-secondary:hover {
+            background: #388e3c;
+        }
+
+        .btn-sos {
+            background: linear-gradient(135deg, #ff1744 0%, #d50000 100%);
+            color: white;
+            font-size: 1.1rem;
+            padding: 15px 30px;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(255, 23, 68, 0.4); }
+            50% { box-shadow: 0 0 0 10px rgba(255, 23, 68, 0); }
+        }
+
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+
+        @media (max-width: 900px) {
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        #map {
+            height: 500px;
+            border-radius: 12px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+
+        .results-section {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+
+        .results-header {
+            background: #f5f5f5;
+            padding: 15px 20px;
+            border-bottom: 1px solid #e0e0e0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .results-header h3 {
+            font-size: 1.1rem;
+            color: #333;
+        }
+
+        .results-count {
+            background: #e53935;
+            color: white;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.85rem;
+        }
+
+        .results-list {
+            max-height: 440px;
+            overflow-y: auto;
+        }
+
+        .garage-card {
+            padding: 15px 20px;
+            border-bottom: 1px solid #eee;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .garage-card:hover {
+            background: #fafafa;
+        }
+
+        .garage-card.preferred {
+            border-left: 4px solid #4caf50;
+        }
+
+        .garage-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 8px;
+        }
+
+        .garage-name {
+            font-weight: 600;
+            color: #333;
+            font-size: 1rem;
+        }
+
+        .garage-distance {
+            background: #e3f2fd;
+            color: #1976d2;
+            padding: 3px 10px;
+            border-radius: 12px;
+            font-size: 0.8rem;
+            font-weight: 500;
+        }
+
+        .garage-address {
+            color: #666;
+            font-size: 0.85rem;
+            margin-bottom: 10px;
+        }
+
+        .garage-tags {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            margin-bottom: 10px;
+        }
+
+        .tag {
+            padding: 3px 10px;
+            border-radius: 12px;
+            font-size: 0.75rem;
+            font-weight: 500;
+        }
+
+        .tag-service {
+            background: #e8f5e9;
+            color: #2e7d32;
+        }
+
+        .tag-brand {
+            background: #fff3e0;
+            color: #e65100;
+        }
+
+        .tag-24hr {
+            background: #fce4ec;
+            color: #c2185b;
+        }
+
+        .garage-actions {
+            display: flex;
+            gap: 10px;
+        }
+
+        .btn-small {
+            padding: 8px 16px;
+            font-size: 0.85rem;
+            border-radius: 6px;
+        }
+
+        .btn-call {
+            background: #4caf50;
+            color: white;
+            text-decoration: none;
+        }
+
+        .btn-directions {
+            background: #2196f3;
+            color: white;
+            text-decoration: none;
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 40px;
+        }
+
+        .loading.active {
+            display: block;
+        }
+
+        .spinner {
+            width: 40px;
+            height: 40px;
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #e53935;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 15px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 40px;
+            color: #666;
+        }
+
+        .empty-state svg {
+            width: 80px;
+            height: 80px;
+            margin-bottom: 15px;
+            opacity: 0.5;
+        }
+
+        .status-bar {
+            background: #e8f5e9;
+            border: 1px solid #c8e6c9;
+            padding: 10px 20px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .status-bar.error {
+            background: #ffebee;
+            border-color: #ffcdd2;
+        }
+
+        .status-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: #4caf50;
+        }
+
+        .status-bar.error .status-dot {
+            background: #e53935;
+        }
+
+        .filter-chips {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+            flex-wrap: wrap;
+        }
+
+        .chip {
+            padding: 8px 16px;
+            border: 2px solid #e0e0e0;
+            border-radius: 20px;
+            background: white;
+            cursor: pointer;
+            font-size: 0.9rem;
+            transition: all 0.2s;
+        }
+
+        .chip:hover {
+            border-color: #e53935;
+        }
+
+        .chip.active {
+            background: #e53935;
+            color: white;
+            border-color: #e53935;
+        }
+
+        .sos-section {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+    </style>
+</head>
+<body>
+    <header class="header">
+        <h1>🚗 GarageNearMe</h1>
+        <p>Emergency Breakdown Assistance Across India</p>
+    </header>
+
+    <div class="emergency-banner">
+        <span>🆘 Need immediate help?</span>
+        <a href="tel:+919319555976">Call 24/7 Helpline: +91-93195 55976</a>
+    </div>
+
+    <div class="container">
+        <div class="sos-section">
+            <button class="btn btn-sos" onclick="findNearestGarage()">
+                🚨 SOS - Find Nearest Garage Now
+            </button>
+        </div>
+
+        <div class="search-section">
+            <div class="search-row">
+                <div class="form-group">
+                    <label>Vehicle Type</label>
+                    <select id="vehicleType">
+                        <option value="4W">4-Wheeler (Car/SUV)</option>
+                        <option value="2W">2-Wheeler (Bike/Scooter)</option>
+                        <option value="CV">Commercial Vehicle</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Vehicle Brand (Optional)</label>
+                    <select id="vehicleBrand">
+                        <option value="">All Brands</option>
+                        <option value="maruti">Maruti Suzuki</option>
+                        <option value="hyundai">Hyundai</option>
+                        <option value="tata">Tata</option>
+                        <option value="mahindra">Mahindra</option>
+                        <option value="honda">Honda</option>
+                        <option value="toyota">Toyota</option>
+                        <option value="kia">Kia</option>
+                        <option value="mg">MG Motors</option>
+                        <option value="ford">Ford</option>
+                        <option value="volkswagen">Volkswagen</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Issue Type</label>
+                    <select id="issueType">
+                        <option value="all">All Services</option>
+                        <option value="towing">Towing Required</option>
+                        <option value="battery">Battery Dead</option>
+                        <option value="tyre">Flat Tyre/Puncture</option>
+                        <option value="engine">Engine Problem</option>
+                        <option value="ac">AC Not Working</option>
+                        <option value="fuel">Out of Fuel</option>
+                    </select>
+                </div>
+                <button class="btn btn-secondary" onclick="getCurrentLocation()">
+                    📍 Use My Location
+                </button>
+                <button class="btn btn-primary" onclick="searchGarages()">
+                    🔍 Search
+                </button>
+            </div>
+
+            <div class="filter-chips">
+                <span class="chip active" onclick="filterResults('all', this)">All Garages</span>
+                <span class="chip" onclick="filterResults('preferred', this)">⭐ Preferred</span>
+                <span class="chip" onclick="filterResults('24hr', this)">🕐 24/7 Open</span>
+                <span class="chip" onclick="filterResults('towing', this)">🚛 Towing Available</span>
+            </div>
+        </div>
+
+        <div id="statusBar" class="status-bar" style="display: none;">
+            <div class="status-dot"></div>
+            <span id="statusText">Location acquired successfully</span>
+        </div>
+
+        <div class="main-content">
+            <div id="map"></div>
+
+            <div class="results-section">
+                <div class="results-header">
+                    <h3>Nearby Garages</h3>
+                    <span class="results-count" id="resultsCount">0 found</span>
+                </div>
+
+                <div class="loading" id="loading">
+                    <div class="spinner"></div>
+                    <p>Finding garages near you...</p>
+                </div>
+
+                <div class="results-list" id="resultsList">
+                    <div class="empty-state" id="emptyState">
+                        <svg viewBox="0 0 24 24" fill="currentColor">
+                            <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z"/>
+                        </svg>
+                        <p>Click "Use My Location" or "SOS" to find garages near you</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="[unpkg.com](https://unpkg.com/leaflet@1.9.4/dist/leaflet.js)"></script>
+    <script>
+        // Initialize map centered on India
+        const map = L.map('map').setView([20.5937, 78.9629], 5);
+
+        L.tileLayer('[{s}.tile.openstreetmap.org](https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png)', {
+            attribution: '© OpenStreetMap contributors'
+        }).addTo(map);
+
+        let userMarker = null;
+        let garageMarkers = [];
+        let userLocation = null;
+        let allGarages = [];
+
+        // Sample garage data for demonstration (in production, this would come from an API)
+        const sampleGarages = [
+            // Delhi NCR
+            { id: 1, name: "GoMechanic - Gurugram Central", lat: 28.4595, lng: 77.0266, address: "Sector 49, Gurugram, Haryana", phone: "+91-9388893888", services: ["all", "towing", "battery", "tyre"], brands: ["maruti", "hyundai", "honda"], preferred: true, is24hr: true },
+            { id: 2, name: "AutoTech Service Center", lat: 28.6139, lng: 77.2090, address: "Connaught Place, New Delhi", phone: "+91-9876543210", services: ["all", "engine", "ac"], brands: ["maruti", "tata"], preferred: false, is24hr: false },
+            { id: 3, name: "SpeedFix Auto Care", lat: 28.5355, lng: 77.3910, address: "Sector 18, Noida, UP", phone: "+91-9123456780", services: ["all", "battery", "tyre", "towing"], brands: ["hyundai", "kia", "mg"], preferred: true, is24hr: true },
+            
+            // Mumbai
+            { id: 4, name: "Mumbai Auto Hub", lat: 19.0760, lng: 72.8777, address: "Andheri West, Mumbai", phone: "+91-9876501234", services: ["all", "towing", "engine"], brands: ["maruti", "mahindra", "toyota"], preferred: true, is24hr: true },
+            { id: 5, name: "Reliable Motors", lat: 19.1136, lng: 72.8697, address: "Goregaon East, Mumbai", phone: "+91-9812345678", services: ["all", "ac", "battery"], brands: ["honda", "volkswagen"], preferred: false, is24hr: false },
+            { id: 6, name: "Western Express Garage", lat: 19.2183, lng: 72.9781, address: "Thane West, Maharashtra", phone: "+91-9898765432", services: ["all", "tyre", "towing"], brands: ["tata", "mahindra"], preferred: true, is24hr: true },
+            
+            // Bangalore
+            { id: 7, name: "Bangalore Auto Care", lat: 12.9716, lng: 77.5946, address: "Koramangala, Bangalore", phone: "+91-9845123456", services: ["all", "battery", "tyre", "towing"], brands: ["maruti", "hyundai", "toyota"], preferred: true, is24hr: true },
+            { id: 8, name: "EV Assist Bangalore", lat: 12.9352, lng: 77.6245, address: "HSR Layout, Bangalore", phone: "+91-9876512345", services: ["all", "battery"], brands: ["tata", "mg", "kia"], preferred: true, is24hr: true },
+            { id: 9, name: "Whitefield Motors", lat: 12.9698, lng: 77.7500, address: "Whitefield, Bangalore", phone: "+91-9123498765", services: ["all", "engine", "ac"], brands: ["honda", "ford"], preferred: false, is24hr: false },
+            
+            // Hyderabad
+            { id: 10, name: "Hyderabad Quick Fix", lat: 17.3850, lng: 78.4867, address: "Hitech City, Hyderabad", phone: "+91-9876540123", services: ["all", "towing", "battery"], brands: ["maruti", "kia", "hyundai"], preferred: true, is24hr: true },
+            { id: 11, name: "Secunderabad Service Hub", lat: 17.4399, lng: 78.4983, address: "Secunderabad, Telangana", phone: "+91-9012345678", services: ["all", "tyre", "engine"], brands: ["mahindra", "tata"], preferred: false, is24hr: false },
+            
+            // Chennai
+            { id: 12, name: "Chennai Motors Express", lat: 13.0827, lng: 80.2707, address: "Anna Nagar, Chennai", phone: "+91-9445123456", services: ["all", "towing", "ac", "battery"], brands: ["toyota", "hyundai", "maruti"], preferred: true, is24hr: true },
+            { id: 13, name: "OMR Auto Services", lat: 12.9165, lng: 80.2270, address: "OMR, Chennai", phone: "+91-9876549876", services: ["all", "tyre"], brands: ["honda", "ford"], preferred: false, is24hr: false },
+            
+            // Pune
+            { id: 14, name: "Pune Highway Assist", lat: 18.5204, lng: 73.8567, address: "Hinjewadi, Pune", phone: "+91-9823456789", services: ["all", "towing", "fuel"], brands: ["maruti", "tata", "mahindra"], preferred: true, is24hr: true },
+            { id: 15, name: "Kharadi Motors", lat: 18.5535, lng: 73.9452, address: "Kharadi, Pune", phone: "+91-9876512340", services: ["all", "battery", "ac"], brands: ["hyundai", "kia"], preferred: false, is24hr: false },
+            
+            // Kolkata
+            { id: 16, name: "Kolkata Auto Aid", lat: 22.5726, lng: 88.3639, address: "Salt Lake, Kolkata", phone: "+91-9830123456", services: ["all", "towing", "battery", "tyre"], brands: ["maruti", "hyundai", "honda"], preferred: true, is24hr: true },
+            
+            // Ahmedabad
+            { id: 17, name: "Gujarat Garage Network", lat: 23.0225, lng: 72.5714, address: "SG Highway, Ahmedabad", phone: "+91-9879123456", services: ["all", "towing", "engine"], brands: ["maruti", "tata", "toyota"], preferred: true, is24hr: true },
+            
+            // Jaipur
+            { id: 18, name: "Pink City Motors", lat: 26.9124, lng: 75.7873, address: "Malviya Nagar, Jaipur", phone: "+91-9829123456", services: ["all", "tyre", "ac", "battery"], brands: ["mahindra", "maruti"], preferred: true, is24hr: true },
+            
+            // Lucknow
+            { id: 19, name: "Lucknow Roadside Help", lat: 26.8467, lng: 80.9462, address: "Gomti Nagar, Lucknow", phone: "+91-9839123456", services: ["all", "towing", "fuel"], brands: ["maruti", "hyundai", "tata"], preferred: false, is24hr: true },
+            
+            // Chandigarh
+            { id: 20, name: "Tricity Auto Care", lat: 30.7333, lng: 76.7794, address: "Sector 17, Chandigarh", phone: "+91-9876123450", services: ["all", "towing", "battery", "tyre"], brands: ["maruti", "mahindra", "toyota"], preferred: true, is24hr: true },
+        ];
+
+        // Calculate distance between two points (Haversine formula)
+        function calculateDistance(lat1, lon1, lat2, lon2) {
+            const R = 6371; // Earth's radius in km
+            const dLat = (lat2 - lat1) * Math.PI / 180;
+            const dLon = (lon2 - lon1) * Math.PI / 180;
+            const a = Math.sin(dLat/2) * Math.sin(dLat/2) +
+                      Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
+                      Math.sin(dLon/2) * Math.sin(dLon/2);
+            const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+            return R * c;
+        }
+
+        // Get current location
+        function getCurrentLocation() {
+            const statusBar = document.getElementById('statusBar');
+            const statusText = document.getElementById('statusText');
+            
+            if (!navigator.geolocation) {
+                showStatus('Geolocation is not supported by your browser', true);
+                return;
+            }
+
+            showStatus('Getting your location...', false);
+
+            navigator.geolocation.getCurrentPosition(
+                (position) => {
+                    userLocation = {
+                        lat: position.coords.latitude,
+                        lng: position.coords.longitude
+                    };
+
+                    // Update map
+                    map.setView([userLocation.lat, userLocation.lng], 13);
+
+                    // Add user marker
+                    if (userMarker) {
+                        map.removeLayer(userMarker);
+                    }
+
+                    const userIcon = L.divIcon({
+                        className: 'user-marker',
+                        html: '<div style="background: #2196f3; width: 20px; height: 20px; border-radius: 50%; border: 3px solid white; box-shadow: 0 2px 5px rgba(0,0,0,0.3);"></div>',
+                        iconSize: [20, 20],
+                        iconAnchor: [10, 10]
+                    });
+
+                    userMarker = L.marker([userLocation.lat, userLocation.lng], { icon: userIcon })
+                        .addTo(map)
+                        .bindPopup('📍 You are here');
+
+                    showStatus('Location acquired! Click Search to find garages.', false);
+                },
+                (error) => {
+                    let message = 'Unable to get your location.';
+                    switch(error.code) {
+                        case error.PERMISSION_DENIED:
+                            message = 'Location access denied. Please enable location permissions.';
+                            break;
+                        case error.POSITION_UNAVAILABLE:
+                            message = 'Location information unavailable.';
+                            break;
+                        case error.TIMEOUT:
+                            message = 'Location request timed out.';
+                            break;
+                    }
+                    showStatus(message, true);
+                    
+                    // Use default location (Delhi) for demo
+                    userLocation = { lat: 28.6139, lng: 77.2090 };
+                    map.setView([userLocation.lat, userLocation.lng], 12);
+                },
+                { enableHighAccuracy: true, timeout: 10000 }
+            );
+        }
+
+        function showStatus(message, isError) {
+            const statusBar = document.getElementById('statusBar');
+            const statusText = document.getElementById('statusText');
+            
+            statusBar.style.display = 'flex';
+            statusBar.className = isError ? 'status-bar error' : 'status-bar';
+            statusText.textContent = message;
+        }
+
+        // Find nearest garage immediately (SOS)
+        function findNearestGarage() {
+            getCurrentLocation();
+            setTimeout(() => {
+                if (userLocation) {
+                    searchGarages();
+                }
+            }, 2000);
+        }
+
+        // Search garages
+        function searchGarages() {
+            if (!userLocation) {
+                // Use demo location if user location not available
+                userLocation = { lat: 28.6139, lng: 77.2090 };
+                map.setView([userLocation.lat, userLocation.lng], 12);
+            }
+
+            const vehicleType = document.getElementById('vehicleType').value;
+            const vehicleBrand = document.getElementById('vehicleBrand').value;
+            const issueType = document.getElementById('issueType').value;
+
+            document.getElementById('loading').classList.add('active');
+            document.getElementById('emptyState').style.display = 'none';
+
+            // Simulate API call delay
+            setTimeout(() => {
+                // Filter and sort garages
+                allGarages = sampleGarages
+                    .map(garage => ({
+                        ...garage,
+                        distance: calculateDistance(userLocation.lat, userLocation.lng, garage.lat, garage.lng)
+                    }))
+                    .filter(garage => {
+                        // Filter by issue type
+                        if (issueType !== 'all' && !garage.services.includes(issueType)) {
+                            return false;
+                        }
+                        // Filter by brand (if specified)
+                        if (vehicleBrand && !garage.brands.includes(vehicleBrand)) {
+                            return false;
+                        }
+                        // Show garages within 50km
+                        return garage.distance <= 50;
+                    })
+                    .sort((a, b) => {
+                        // Preferred garages first, then by distance
+                        if (a.preferred && !b.preferred) return -1;
+                        if (!a.preferred && b.preferred) return 1;
+                        return a.distance - b.distance;
+                    });
+
+                displayResults(allGarages);
+                document.getElementById('loading').classList.remove('active');
+            }, 1000);
+        }
+
+        // Display results
+        function displayResults(garages) {
+            const resultsList = document.getElementById('resultsList');
+            const resultsCount = document.getElementById('resultsCount');
+            
+            // Clear previous markers
+            garageMarkers.forEach(marker => map.removeLayer(marker));
+            garageMarkers = [];
+
+            resultsCount.textContent = `${garages.length} found`;
+
+            if (garages.length === 0) {
+                resultsList.innerHTML = `
+                    <div class="empty-state">
+                        <p>No garages found matching your criteria. Try expanding your search.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            resultsList.innerHTML = garages.map(garage => `
+                <div class="garage-card ${garage.preferred ? 'preferred' : ''}" onclick="focusGarage(${garage.lat}, ${garage.lng})">
+                    <div class="garage-header">
+                        <span class="garage-name">${garage.preferred ? '⭐ ' : ''}${garage.name}</span>
+                        <span class="garage-distance">${garage.distance.toFixed(1)} km</span>
+                    </div>
+                    <div class="garage-address">📍 ${garage.address}</div>
+                    <div class="garage-tags">
+                        ${garage.is24hr ? '<span class="tag tag-24hr">24/7 Open</span>' : ''}
+                        ${garage.services.includes('towing') ? '<span class="tag tag-service">🚛 Towing</span>' : ''}
+                        ${garage.services.includes('battery') ? '<span class="tag tag-service">🔋 Battery</span>' : ''}
+                        ${garage.services.includes('tyre') ? '<span class="tag tag-service">🛞 Tyre</span>' : ''}
+                        ${garage.brands.slice(0, 2).map(b => `<span class="tag tag-brand">${b.charAt(0).toUpperCase() + b.slice(1)}</span>`).join('')}
+                    </div>
+                    <div class="garage-actions">
+                        <a href="tel:${garage.phone}" class="btn btn-small btn-call">📞 Call Now</a>
+                        <a href="[google.com](https://www.google.com/maps/dir/?api=1&destination=${garage.lat},${garage.lng})" target="_blank" class="btn btn-small btn-directions">🗺️ Directions</a>
+                    </div>
+                </div>
+            `).join('');
+
+            // Add markers to map
+            garages.forEach((garage, index) => {
+                const garageIcon = L.divIcon({
+                    className: 'garage-marker',
+                    html: `<div style="background: ${garage.preferred ? '#4caf50' : '#e53935'}; color: white; width: 30px; height: 30px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 12px; border: 2px solid white; box-shadow: 0 2px 5px rgba(0,0,0,0.3);">${index + 1}</div>`,
+                    iconSize: [30, 30],
+                    iconAnchor: [15, 15]
+                });
+
+                const marker = L.marker([garage.lat, garage.lng], { icon: garageIcon })
+                    .addTo(map)
+                    .bindPopup(`
+                        <strong>${garage.name}</strong><br>
+                        ${garage.address}<br>
+                        📞 <a href="tel:${garage.phone}">${garage.phone}</a><br>
+                        <small>${garage.distance.toFixed(1)} km away</small>
+                    `);
+
+                garageMarkers.push(marker);
+            });
+
+            // Fit map to show all markers
+            if (garageMarkers.length > 0 && userMarker) {
+                const group = L.featureGroup([...garageMarkers, userMarker]);
+                map.fitBounds(group.getBounds().pad(0.1));
+            }
+        }
+
+        // Focus on a specific garage
+        function focusGarage(lat, lng) {
+            map.setView([lat, lng], 15);
+            
+            // Find and open the popup for this garage
+            garageMarkers.forEach(marker => {
+                if (marker.getLatLng().lat === lat && marker.getLatLng().lng === lng) {
+                    marker.openPopup();
+                }
+            });
+        }
+
+        // Filter results
+        function filterResults(filter, element) {
+            // Update active chip
+            document.querySelectorAll('.chip').forEach(chip => chip.classList.remove('active'));
+            element.classList.add('active');
+
+            let filteredGarages = [...allGarages];
+
+            switch(filter) {
+                case 'preferred':
+                    filteredGarages = allGarages.filter(g => g.preferred);
+                    break;
+                case '24hr':
+                    filteredGarages = allGarages.filter(g => g.is24hr);
+                    break;
+                case 'towing':
+                    filteredGarages = allGarages.filter(g => g.services.includes('towing'));
+                    break;
+            }
+
+            displayResults(filteredGarages);
+        }
+
+        // Initialize with default view
+        document.addEventListener('DOMContentLoaded', () => {
+            // Try to get location automatically
+            getCurrentLocation();
+        });
+    </script>
+</body>
+</html>
